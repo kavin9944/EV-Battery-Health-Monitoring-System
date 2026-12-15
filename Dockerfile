@@ -3,7 +3,7 @@ FROM gcc:13-bookworm AS builder
 WORKDIR /app
 COPY backend/ ./backend/
 
-RUN g++ -std=c++17 -O2 -Wall -Wextra -pedantic \
+RUN g++ -std=c++17 -O2 -Wall -Wextra -pedantic -static-libstdc++ -static-libgcc \
     backend/main.cpp \
     backend/Battery.cpp \
     backend/BatteryAnalyzer.cpp \
