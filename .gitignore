@@ -1,0 +1,16 @@
+# Compiled binaries & object files
+*.exe
+*.o
+*.obj
+*.out
+ev_monitor
+run_tests
+
+# Temporary test outputs & generated reports
+tests/*.csv
+data/*.txt
+
+# Netlify & local environment files
+.netlify/
+.env
+*.log

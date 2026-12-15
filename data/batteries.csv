@@ -1,0 +1,9 @@
+id,name,chemistry,nominalVoltage,voltage,temperature,nominalCapacity,capacity,cycleCount,soc,soh,status,lastUpdated
+EV-BAT-101,Model S Plaid Pack A,NCA,400.0,412.0,32.4,100.0,96.1,148,100.0,96.1,Healthy,2026-12-15 15:20:24
+EV-BAT-102,Taycan Performance Plus,NMC,800.0,782.0,31.2,93.4,86.8,310,76.5,92.9,Healthy,2026-12-15 09:20:00
+EV-BAT-103,Atto 3 Blade Pack,LFP,400.0,388.2,34.0,60.5,55.1,420,68.0,91.1,Healthy,2026-12-15 09:25:00
+EV-BAT-104,Ioniq 5 Long Range,NMC,697.0,654.5,43.8,77.4,62.3,685,41.0,80.5,Warning,2026-12-15 09:30:00
+EV-BAT-105,Leaf e+ Fleet Unit 4,NMC,350.0,312.8,48.6,62.0,42.5,1120,18.5,68.5,Critical,2026-12-15 09:32:00
+EV-BAT-106,Rivian R1T Max Pack,NCA,400.0,391.0,26.1,135.0,129.6,95,89.0,96.0,Healthy,2026-12-15 09:35:00
+EV-BAT-107,Model 3 SR+ Fleet 2,LFP,355.0,331.4,41.5,60.0,47.4,780,33.0,79.0,Warning,2026-12-15 09:40:00
+EV-BAT-108,Polestar 2 Dual Motor,NMC,400.0,342.0,51.2,78.0,51.2,1280,14.0,65.6,Critical,2026-12-15 09:45:00

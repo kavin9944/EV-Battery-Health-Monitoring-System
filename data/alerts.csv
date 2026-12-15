@@ -1,0 +1,7 @@
+alertId,batteryId,message,severity,acknowledged,timestamp
+ALT-2001,EV-BAT-104,Elevated pack temperature (43.8 C) above 40 C warning threshold,Warning,0,2026-12-15 09:30:00
+ALT-2002,EV-BAT-105,Critical Low SOC (18.5%) - Immediate charging required,Critical,0,2026-12-15 09:32:00
+ALT-2003,EV-BAT-105,Critical Low SOH (68.5%) - Pack degradation below 70%,Critical,0,2026-12-15 09:32:00
+ALT-2004,EV-BAT-105,High Temperature (48.6 C) - Thermal derating active,Critical,0,2026-12-15 09:32:00
+ALT-2005,EV-BAT-108,Critical Low SOC (14.0%) and Over-Temperature (51.2 C),Critical,0,2026-12-15 09:45:00
+ALT-2006,EV-BAT-107,SOH (79.0%) entered Warning band (< 80%),Warning,1,2026-12-15 09:40:00

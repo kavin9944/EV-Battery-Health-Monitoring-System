@@ -1,0 +1,18 @@
+EV Battery Health Monitoring System - C++17 Compile & Run Instructions
+==========================================================================
+
+1. Compile the Backend Server (Windows MinGW g++):
+   g++ -std=c++17 -Wall -Wextra -pedantic backend/main.cpp backend/Battery.cpp backend/BatteryAnalyzer.cpp backend/BatteryMonitor.cpp backend/AlertManager.cpp backend/BatteryManager.cpp backend/FileManager.cpp backend/ReportGenerator.cpp backend/HttpServer.cpp -lws2_32 -o ev_monitor.exe
+
+2. Run the Server (from project root directory):
+   .\ev_monitor.exe
+
+   Optional custom arguments:
+   .\ev_monitor.exe 8080 data frontend
+
+3. Open the Dashboard in your Browser:
+   http://127.0.0.1:8080
+
+4. Compile and Run Unit Tests:
+   g++ -std=c++17 -Wall -Wextra -pedantic tests/test_runner.cpp backend/Battery.cpp backend/BatteryAnalyzer.cpp backend/BatteryMonitor.cpp backend/AlertManager.cpp backend/BatteryManager.cpp backend/FileManager.cpp backend/ReportGenerator.cpp -o run_tests.exe
+   .\run_tests.exe

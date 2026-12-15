@@ -1,0 +1,4 @@
+simId,batteryId,mode,cycles,startSoc,endSoc,endVoltage,endTemp,endSoh,status,timestamp
+SIM-3001,EV-BAT-101,Charge,5,45.0,82.5,395.8,30.1,96.2,Healthy,2026-12-15 08:50:00
+SIM-3002,EV-BAT-104,Discharge,8,70.0,38.0,651.2,44.2,80.4,Warning,2026-12-15 09:05:00
+SIM-3003,EV-BAT-101,Charge,6,84.0,100.0,412.0,32.4,96.1,Healthy,2026-12-15 15:20:24
