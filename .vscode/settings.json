@@ -1,0 +1,9 @@
+{
+    "code-runner.runInTerminal": true,
+    "code-runner.saveFileBeforeRun": true,
+    "code-runner.fileDirectoryAsCwd": false,
+    "code-runner.ignoreSelection": true,
+    "code-runner.executorMap": {
+        "cpp": "if (Test-Path 'main.cpp') { Set-Location '..' }; Stop-Process -Name ev_monitor -Force -ErrorAction SilentlyContinue; g++ -std=c++17 -Wall -Wextra -pedantic backend/main.cpp backend/Battery.cpp backend/BatteryAnalyzer.cpp backend/BatteryMonitor.cpp backend/AlertManager.cpp backend/BatteryManager.cpp backend/FileManager.cpp backend/ReportGenerator.cpp backend/HttpServer.cpp -lws2_32 -o ev_monitor.exe; if ($LASTEXITCODE -eq 0) { .\\ev_monitor.exe }"
+    }
+}

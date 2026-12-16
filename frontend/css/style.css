@@ -738,8 +738,8 @@ label.field {
 /* Toast */
 .toast-stack {
     position: fixed;
+    top: 20px;
     right: 20px;
-    bottom: 20px;
     display: flex;
     flex-direction: column;
     gap: 8px;

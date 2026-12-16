@@ -764,7 +764,8 @@ void HttpServer::start() {
     running = true;
     std::cout << "=========================================================\n";
     std::cout << " EV Battery Health Monitoring System (C++17 Backend)\n";
-    std::cout << " Listening on http://0.0.0.0:" << port << "\n";
+    std::cout << " Local Browser URL : http://127.0.0.1:" << port << "\n";
+    std::cout << " Listening Address : http://0.0.0.0:" << port << "\n";
     std::cout << " Press Ctrl+C to stop the server.\n";
     std::cout << "=========================================================\n";
 
