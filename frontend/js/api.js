@@ -2,15 +2,24 @@
 const Api = {
     async request(url, options = {}) {
         const base = (window.EV_API_BASE || "").replace(/\/+$/, "");
-        const res = await fetch(base + url, {
-            headers: { "Content-Type": "application/json" },
-            ...options
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-            throw new Error(data.error || `HTTP ${res.status}`);
+        const method = (options.method || "GET").toUpperCase();
+        const maxAttempts = method === "GET" ? 3 : 1;
+
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+            const res = await fetch(base + url, {
+                headers: { "Content-Type": "application/json" },
+                ...options
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                return data;
+            }
+            if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < maxAttempts) {
+                await new Promise(r => setTimeout(r, 2500));
+                continue;
+            }
+            throw new Error(data.error || `HTTP ${res.status} (Backend unavailable or waking up)`);
         }
-        return data;
     },
 
     getHealth() { return this.request("/api/health"); },

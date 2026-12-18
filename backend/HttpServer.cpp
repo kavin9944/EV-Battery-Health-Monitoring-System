@@ -4,6 +4,8 @@
 #endif
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#include <windows.h>
+#include <shellapi.h>
 using SocketType = SOCKET;
 #define INVALID_SOCK INVALID_SOCKET
 #define SOCK_ERR SOCKET_ERROR
@@ -11,6 +13,7 @@ using SocketType = SOCKET;
 #else
 #include <sys/types.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <unistd.h>
@@ -713,13 +716,33 @@ std::string HttpServer::handleRequest(const std::string& method,
         query = parseQueryString(fullPath.substr(qPos + 1));
     }
 
+    if (path == "/favicon.ico") {
+        statusCode = 204;
+        contentType = "image/x-icon";
+        return "";
+    }
+
     if (path.rfind("/api/", 0) == 0) {
         contentType = "application/json; charset=utf-8";
-        return handleApiRequest(method, path, query, body, statusCode);
+        std::string apiMethod = (method == "HEAD") ? "GET" : method;
+        return handleApiRequest(apiMethod, path, query, body, statusCode);
     }
 
     return serveStaticFile(path, statusCode, contentType);
 }
+
+#ifdef _WIN32
+static void openLocalBrowser(const std::string& url) {
+    if (std::getenv("NO_BROWSER") != nullptr || std::getenv("PORT") != nullptr) {
+        return;
+    }
+    HINSTANCE res = ShellExecuteA(nullptr, "open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    if (reinterpret_cast<INT_PTR>(res) <= 32) {
+        std::string cmd = "cmd /c start \"\" \"" + url + "\"";
+        std::system(cmd.c_str());
+    }
+}
+#endif
 
 void HttpServer::start() {
 #ifdef _WIN32
@@ -729,51 +752,97 @@ void HttpServer::start() {
     }
 #endif
 
-    SocketType serverSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-    if (serverSocket == INVALID_SOCK) {
+    SocketType serverSocket = INVALID_SOCK;
+    int boundPort = -1;
+    bool allowFallback = (std::getenv("PORT") == nullptr);
+    int maxPort = allowFallback ? (port > 8090 ? port + 10 : 8090) : port;
+
+    for (int candidatePort = port; candidatePort <= maxPort; ++candidatePort) {
+        SocketType s = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+        if (s == INVALID_SOCK) {
+            continue;
+        }
+
+        int opt = 1;
+#ifdef _WIN32
+        setsockopt(s, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, reinterpret_cast<const char*>(&opt), sizeof(opt));
+#else
+        setsockopt(s, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&opt), sizeof(opt));
+#endif
+
+        sockaddr_in addr;
+        addr.sin_family = AF_INET;
+        addr.sin_addr.s_addr = htonl(INADDR_ANY);
+        addr.sin_port = htons(static_cast<u_short>(candidatePort));
+
+        if (bind(s, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) == SOCK_ERR) {
+            CLOSE_SOCKET(s);
+            if (!allowFallback) {
+                break;
+            }
+            if (candidatePort < 8080) {
+                candidatePort = 8080; // Next iteration tests 8081..8090
+            }
+            continue;
+        }
+
+        if (listen(s, SOMAXCONN) == SOCK_ERR) {
+            CLOSE_SOCKET(s);
+            continue;
+        }
+
+        serverSocket = s;
+        boundPort = candidatePort;
+        break;
+    }
+
+    if (serverSocket == INVALID_SOCK || boundPort < 0) {
 #ifdef _WIN32
         WSACleanup();
 #endif
-        throw FileOperationException("Failed to create server socket.");
+        throw FileOperationException("Failed to bind port " + std::to_string(port) + " (and fallback ports 8081-8090).");
     }
 
-    int opt = 1;
-    setsockopt(serverSocket, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&opt), sizeof(opt));
-
-    sockaddr_in addr;
-    addr.sin_family = AF_INET;
-    addr.sin_addr.s_addr = htonl(INADDR_ANY);
-    addr.sin_port = htons(static_cast<u_short>(port));
-
-    if (bind(serverSocket, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) == SOCK_ERR) {
-        CLOSE_SOCKET(serverSocket);
-#ifdef _WIN32
-        WSACleanup();
-#endif
-        throw FileOperationException("Failed to bind port " + std::to_string(port));
+    if (boundPort != port) {
+        std::cout << "[Notice] Port " << port << " was occupied; bound to fallback port " << boundPort << ".\n";
+        port = boundPort;
     }
 
-    if (listen(serverSocket, SOMAXCONN) == SOCK_ERR) {
-        CLOSE_SOCKET(serverSocket);
-#ifdef _WIN32
-        WSACleanup();
-#endif
-        throw FileOperationException("Failed to listen on port " + std::to_string(port));
-    }
-
+    std::string localUrl = "http://127.0.0.1:" + std::to_string(port) + "/";
     running = true;
     std::cout << "=========================================================\n";
     std::cout << " EV Battery Health Monitoring System (C++17 Backend)\n";
-    std::cout << " Local Browser URL : http://127.0.0.1:" << port << "\n";
+    std::cout << " Local Browser URL : " << localUrl << "\n";
     std::cout << " Listening Address : http://0.0.0.0:" << port << "\n";
     std::cout << " Press Ctrl+C to stop the server.\n";
     std::cout << "=========================================================\n";
+
+#ifdef _WIN32
+    openLocalBrowser(localUrl);
+#endif
 
     while (running) {
         SocketType clientSocket = accept(serverSocket, nullptr, nullptr);
         if (clientSocket == INVALID_SOCK) {
             continue;
         }
+
+        // Prevent slow/idle preconnect sockets from blocking the server loop
+#ifdef _WIN32
+        DWORD rcvTimeoutMs = 3000;
+        DWORD sndTimeoutMs = 5000;
+        setsockopt(clientSocket, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&rcvTimeoutMs), sizeof(rcvTimeoutMs));
+        setsockopt(clientSocket, SOL_SOCKET, SO_SNDTIMEO, reinterpret_cast<const char*>(&sndTimeoutMs), sizeof(sndTimeoutMs));
+#else
+        struct timeval rcvTv;
+        rcvTv.tv_sec = 3;
+        rcvTv.tv_usec = 0;
+        struct timeval sndTv;
+        sndTv.tv_sec = 5;
+        sndTv.tv_usec = 0;
+        setsockopt(clientSocket, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&rcvTv), sizeof(rcvTv));
+        setsockopt(clientSocket, SOL_SOCKET, SO_SNDTIMEO, reinterpret_cast<const char*>(&sndTv), sizeof(sndTv));
+#endif
 
         std::string rawRequest;
         char buffer[4096];
@@ -853,6 +922,12 @@ void HttpServer::start() {
              << responseBody;
 
         std::string respStr = resp.str();
+        if (method == "HEAD") {
+            size_t hdrEnd = respStr.find("\r\n\r\n");
+            if (hdrEnd != std::string::npos) {
+                respStr = respStr.substr(0, hdrEnd + 4);
+            }
+        }
         size_t totalSent = 0;
         while (totalSent < respStr.size()) {
             int sent = send(clientSocket, respStr.data() + totalSent,
